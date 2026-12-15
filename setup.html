@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Jarvis setup</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui,sans-serif;background:#060b1a;color:#d8f2ff;max-width:28rem;margin:0 auto;padding:1.5rem}h1{font-size:1.4rem}label{display:block;margin:1rem 0 .3rem;font-size:.9rem;opacity:.8}input{width:100%;padding:.8rem;font-size:1rem;border-radius:.6rem;border:1px solid #3aa8ff;background:#000;color:#fff}button{margin-top:1.2rem;width:100%;padding:.9rem;font-size:1rem;border:0;border-radius:.6rem;background:#2f9bff;color:#fff}#msg{margin-top:1rem;min-height:3rem}</style></head>
+<body>
+<h1>Jarvis voice setup</h1>
+<p>On your glasses, open Jarvis, tap the orb, choose Voice settings, and read the setup code at the bottom. Type it here.</p>
+<label for="code">Setup code</label><input id="code" autocapitalize="characters" autocomplete="off">
+<label for="key">Fish Audio API key</label><input id="key" type="password" autocomplete="off">
+<label for="voice">Voice model ID</label><input id="voice" autocomplete="off">
+<button id="send">Send to my glasses</button>
+<p id="msg"></p>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function msg(t){$("msg").textContent=t}
+try{$("code").value=localStorage.getItem("jcode")||""}catch(e){}
+$("send").onclick=function(){
+ var code=$("code").value.trim().toUpperCase(),key=$("key").value.trim(),voice=$("voice").value.trim();
+ if(!code||!key){msg("Enter the code and your Fish Audio key.");return}
+ try{localStorage.setItem("jcode",code)}catch(e){}
+ msg("Connecting to your glasses…");
+ var p=new Peer(),done=false;
+ var t=setTimeout(function(){if(!done){msg("Couldn’t reach your glasses. Make sure Jarvis is open on them and the code is right.");p.destroy()}},12000);
+ p.on("open",function(){
+  var c=p.connect("jarvis-"+code,{reliable:true});
+  c.on("open",function(){c.send({type:"cfg",key:key,voice:voice})});
+  c.on("data",function(m){if(m&&m.type==="ok"){done=true;clearTimeout(t);msg("Sent. Your glasses now have the voice settings.");$("key").value="";setTimeout(function(){p.destroy()},500)}})});
+ p.on("error",function(e){if(!done)msg("Connection problem: "+e.type)})};
+})();
+</script>
+</body></html>

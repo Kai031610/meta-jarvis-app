@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Jarvis screen share</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:system-ui,sans-serif;background:#060b1a;color:#d8f2ff;max-width:34rem;margin:0 auto;padding:1.5rem}h1{font-size:1.4rem}input{padding:.7rem;font-size:1.1rem;border-radius:.6rem;border:1px solid #3aa8ff;background:#000;color:#fff;width:10rem;text-transform:uppercase}button{padding:.7rem 1.1rem;font-size:1rem;border:0;border-radius:.6rem;background:#2f9bff;color:#fff;margin-right:.5rem}#stop{background:#a33}video{width:100%;margin-top:1rem;border-radius:.6rem;background:#000}#msg{margin-top:1rem}</style></head>
+<body>
+<h1>Share my screen to my glasses</h1>
+<p>Open Jarvis on your glasses, tap the orb, choose Show my screen, and type the code from Voice settings here. Pick a window or screen that does not include the Jarvis orb, so you don’t see it twice. This is view only.</p>
+<p><input id="code" placeholder="Code" autocomplete="off"></p>
+<p><button id="go">Share my screen</button><button id="stop" disabled>Stop</button></p>
+<p id="msg"></p><video id="pre" autoplay muted playsinline></video>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},peer=null,stream=null;
+function msg(t){$("msg").textContent=t}
+try{$("code").value=localStorage.getItem("jcode")||""}catch(e){}
+function stop(){if(stream){stream.getTracks().forEach(function(t){t.stop()})}if(peer)peer.destroy();stream=null;peer=null;$("pre").srcObject=null;$("go").disabled=false;$("stop").disabled=true;msg("Stopped.")}
+$("stop").onclick=stop;
+$("go").onclick=function(){
+ var code=$("code").value.trim().toUpperCase();
+ if(!code){msg("Type the code from your glasses first.");return}
+ try{localStorage.setItem("jcode",code)}catch(e){}
+ navigator.mediaDevices.getDisplayMedia({video:{width:{max:1280},height:{max:720},frameRate:{max:15}},audio:false}).then(function(st){
+  stream=st;$("pre").srcObject=st;$("go").disabled=true;$("stop").disabled=false;
+  st.getVideoTracks()[0].onended=stop;
+  peer=new Peer();
+  peer.on("open",function(){peer.call("jarvis-"+code,st);msg("Sharing to your glasses. Say or tap Show my screen on them if you don’t see it yet.")});
+  peer.on("error",function(e){msg(e.type==="peer-unavailable"?"Glasses not found. Is Jarvis open on them, and is the code right?":"Connection problem: "+e.type)})
+ },function(){msg("Screen sharing was cancelled.")})};
+})();
+</script>
+</body></html>
